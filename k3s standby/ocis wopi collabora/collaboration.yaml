@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: collaboration
+  namespace: default
+  labels:
+    app: collaboration
+spec:
+  selector:
+    matchLabels:
+      app: collaboration
+  template:
+    metadata:
+      labels:
+        app: collaboration
+    spec:
+      hostAliases:
+        - ip: "192.168.1.200"
+          hostnames:
+            - "owncloud.lan"
+            - "collabora.lan"
+            - "collaboration.lan"
+      containers:
+        - name: collaboration
+          image: docker.io/owncloud/ocis-rolling:7.3.1
+          ports:
+            - containerPort: 9300
+          command: ["/bin/sh","-c","ocis collaboration server"]
+          env:
+            - name: COLLABORATION_GRPC_ADDR
+              value: "0.0.0.0:9301"
+            - name: COLLABORATION_HTTP_ADDR
+              value: "0.0.0.0:9300"
+            - name: COLLABORATION_WOPI_SRC
+              value: "https://collaboration.lan"
+            - name: COLLABORATION_APP_ADDR
+              value: "https://collabora.lan"
+            - name: COLLABORATION_APP_ICON
+              value: "https://collabora.lan/favicon.ico"
+            - name: COLLABORATION_APP_NAME
+              value: "CollaboraOnline"
+            - name: COLLABORATION_APP_PRODUCT
+              value: "Collabora"
+            - name: COLLABORATION_APP_INSECURE
+              value: "true"
+            - name: COLLABORATION_CS3API_DATAGATEWAY_INSECURE
+              value: "true"
+            - name: MICRO_REGISTRY
+              value: "nats-js-kv"
+            - name: MICRO_REGISTRY_ADDRESS
+              value: "registry:9233"
+            - name: OCIS_URL
+              value: "https://owncloud.lan"
+          volumeMounts:
+            - name: config
+              mountPath: /etc/ocis
+      volumes:
+        - name: config
+          hostPath:
+            path: /mnt/raid/nas/ocis/ocis-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: default
+  name: collaboration
+  labels:
+    service: collaboration
+spec:
+  selector:
+    app: collaboration
+  ports:
+    - port: 9300
+      targetPort: 9300
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: collaboration
+  namespace: default
+  annotations:
+    cert-manager.io/issuer: ca-issuer
+spec:
+  rules: 
+    - host: collaboration.lan
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: collaboration
+                port:
+                  number: 9300
+  tls:
+    - hosts:
+      - collaboration.lan
+      secretName: collaboration-cert

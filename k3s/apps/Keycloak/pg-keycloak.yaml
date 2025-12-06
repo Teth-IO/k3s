@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pg-keycloak
+  namespace: default
+  labels:
+    app: pg-keycloak
+spec:
+  selector:
+    matchLabels:
+      app: pg-keycloak
+  template:
+    metadata:
+      labels:
+        app: pg-keycloak
+    spec:
+      containers:
+        - name: pg-keycloak
+          image: docker.io/pgautoupgrade/pgautoupgrade:18.1-alpine
+          env:
+            - name: POSTGRES_DB
+              value: "keycloak"
+            - name: POSTGRES_USER
+              value: "admin"
+            - name: PGDATA
+              value: "/var/lib/postgresql/18/docker"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-db-secret
+                  key: password
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/18/docker
+      volumes:
+        - name: pgdata
+          hostPath:
+            path: /mnt/raid/nas/pg/keycloak
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: default
+  name: pg-keycloak
+  labels:
+    service: pg-keycloak
+spec:
+  selector:
+    app: pg-keycloak
+  ports:
+    - port: 5432
+      targetPort: 5432

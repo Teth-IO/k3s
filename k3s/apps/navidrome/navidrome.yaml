@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: navidrome
+  namespace: default
+  labels:
+    app: navidrome
+spec:
+  selector:
+    matchLabels:
+      app: navidrome
+  template:
+    metadata:
+      labels:
+        app: navidrome
+    spec:
+      containers:
+        - name: navidrome
+          image: docker.io/deluan/navidrome:0.58.5
+          ports:
+            - containerPort: 4533
+          volumeMounts:
+            - name: config
+              mountPath: /data
+            - name: data
+              mountPath: /music
+      volumes:
+        - name: config
+          hostPath:
+            path: /mnt/raid/nas/music/conf
+        - name: data
+          hostPath:
+            path: /mnt/raid/nas/music/albums
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: navidrome
+  namespace: default
+  labels:
+    service: navidrome
+spec:
+  selector:
+    app: navidrome
+  ports:
+    - port: 4533
+      targetPort: 4533
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: navidrome
+  namespace: default
+  annotations:
+    cert-manager.io/issuer: ca-issuer
+spec:
+  rules: 
+    - host: navidrome.lan
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: navidrome
+                port:
+                  number: 4533
+  tls:
+    - hosts:
+      - navidrome.lan
+      secretName: navidrome-cert

@@ -1,0 +1,30 @@
+{
+  "extends": [
+    "config:recommended", 
+    ":disableDependencyDashboard"
+  ],
+  "prHourlyLimit": 99,
+  "prConcurrentLimit": 99,
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/.+\\.ya?ml$/"
+    ]
+  },
+  "helm-values": {
+    "managerFilePatterns": [
+      "/.+\\.ya?ml$/"
+    ]
+  },
+  "packageRules": [
+    {
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch",
+        "pin",
+        "digest"
+      ],
+      "automerge": true
+    }
+  ]
+}
