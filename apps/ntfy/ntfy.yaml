@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ntfy
+  namespace: default
+  labels:
+    app: ntfy
+spec:
+  selector:
+    matchLabels:
+      app: ntfy
+  template:
+    metadata:
+      labels:
+        app: ntfy
+    spec:
+      containers:
+        - name: ntfy
+          image: docker.io/binwiederhier/ntfy:v2.21.0
+          args: ["serve"]
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: config
+              mountPath: /etc/ntfy
+              readOnly: true
+      volumes:
+        - name: config
+          hostPath:
+            path: /mnt/raid/nas/ntfy/config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ntfy
+  namespace: default
+  labels:
+    service: ntfy
+spec:
+  selector:
+    app: ntfy
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ntfy
+  namespace: default
+  annotations:
+    cert-manager.io/issuer: ca-issuer
+spec:
+  rules: 
+    - host: ntfy.lan
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: ntfy
+                port:
+                  number: 80
+  tls:
+    - hosts:
+      - ntfy.lan
+      secretName: ntfy-cert

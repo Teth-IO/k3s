@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: calibre
+  namespace: default
+  labels:
+    app: calibre
+spec:
+  selector:
+    matchLabels:
+      app: calibre
+  template:
+    metadata:
+      labels:
+        app: calibre
+    spec:
+      hostAliases:
+        - ip: "192.168.1.200"
+          hostnames:
+            - "keycloak.lan"
+            - "calibre.lan"
+      containers:
+        - name: calibre
+          image: docker.io/crocodilestick/calibre-web-automated:v4.0.6
+          ports:
+            - containerPort: 8083
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: ingest
+              mountPath: /cwa-book-ingest
+            - name: librairie
+              mountPath: /calibre-library
+            - name: lan-pem
+              mountPath: /etc/ssl/certs/lan.pem
+              subPath: lan.pem
+              readOnly: true
+      volumes:
+        - name: config
+          hostPath:
+            path: /mnt/raid/nas/calibre/config
+        - name: ingest
+          hostPath:
+            path: /mnt/raid/nas/calibre/ingest
+        - name: librairie
+          hostPath:
+            path: /mnt/raid/nas/calibre/librairie
+        - name: lan-pem
+          secret:
+            secretName: lan-pem
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: calibre
+  namespace: default
+  labels:
+    service: calibre
+spec:
+  selector:
+    app: calibre
+  ports:
+    - port: 8083
+      targetPort: 8083
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: calibre
+  namespace: default
+  annotations:
+    cert-manager.io/issuer: ca-issuer
+spec:
+  rules: 
+    - host: calibre.lan
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: calibre
+                port:
+                  number: 8083
+  tls:
+    - hosts:
+      - calibre.lan
+      secretName: calibre-cert

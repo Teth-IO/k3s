@@ -55,6 +55,9 @@ enregistrement de la pair en secret dans kubernetes pour application au niveau d
   --cert=./gitea.lan.crt \  
   --key=./gitea.lan.key`
 
+secret pour import du pem dans les pod :  
+`kubectl create secret generic lan-pem --from-file=lan.pem`
+
 Le secret est ensuite désigné dans l'IngressRoute pour  assurer la terminaison TLS  
 Besoin de créer et fournir manuellement des certificats pour Gitea et headlamp, la création et gestion des certificats est automatisé par la suite avec  cert-manager installé par healmRealease (FluxCD)  
 a noter que cert-manager ne marche que sur des Ingress et Gateway
@@ -69,13 +72,8 @@ créer une entrée Oauth2 avec un fournisseur OpenID connect
 
 côté keycloak mettre client authentification pour credential  
 
-création d'un secret avec le pem :  
-kubectl create secret generic lan-pem --from-file=lan.pem  
-=> le mapper dans le conteneur en lecture seule  
-
 openid connect url de découverte :  
 https://keycloak.lan/realms/lan/.well-known/openid-configuration 
-
 
 ## FluxCD
 
@@ -105,11 +103,13 @@ On l’applique avec :
 `kubectl apply -f configmap`
 
 puis :  
-`flux bootstrap gitea --hostname=gitea.lan --owner=admin --repository=test --token-auth --private=false --personal=true --branch=main --ca-file=/root/workdir/lan.pem`
+`flux bootstrap gitea --hostname=gitea.lan --owner=admin --repository=k3s --token-auth --private=false --personal=true --branch=main --ca-file=/mnt/raid/nas/ssl/lan.pem`
 
 ```nix
   environment.variables.KUBECONFIG = "/etc/rancher/k3s/k3s.yaml";
 ```
+
+le boostrap vas échoué au moment des reconciliation mais il sera bien ajouté en tant que source
 
 ## SOPS
 
@@ -124,10 +124,13 @@ si pas spécifier dans la commande pour déchiffrement le programme la cherche d
 
 enrollement dans le cluster :  
 ```txt
-cat keys.txt |
-kubectl create secret generic sops-age \
---namespace=flux-system \
---from-file=keys.txt=/dev/stdin
+apiVersion: v1
+kind: Secret
+metadata:
+  name: sops-age-key
+  namespace: flux-system # Doesn't work with default namespace
+data:
+  identity.agekey: <clef privé keys.txt BASE64>
 ```
 
 création d'un fichier de config SOPS .sops.yaml à la racine du dépôt pour la commande sops soit preconfigurer avec les bons champ :
@@ -137,7 +140,16 @@ creation_rules:
     age: age1dyl0es8xaqda3qr0dmlrapdgz5ffslkv2sag5amccus8qdfgtsqslmk4hy
 ```
 
-pour pour configurer le déchiffrement dans le cluster on peut éditer directement le kustomization sous gotk-sync.yaml avec decryption.provider sops et decryption.secretRef.name sops-age
+pour configurer le déchiffrement dans le cluster on peut éditer directement le kustomization sous gotk-sync.yaml avec :
+
+```yaml
+spec:
+  ...
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+```
 
 pour le chiffrement il suffit de faire : `sops encrypt -i *.yaml`  
 chiffre in-place (remplace le fichier visé par sa version chiffré)  
@@ -155,19 +167,7 @@ https://headlamp.dev/docs/latest/installation/#create-a-service-account-token
 
 ## renovate
 
-setup les gitea actions :  
-gitea runner :
-
-<p>créer un runner dépuis l'interface web, récupérer le token pour le manifest du runner<br>
-besoin de l'image Docker in Docker (dind) comme on est sur kubernetes<br>
-utilisation de l'image de vegardit https://github.com/vegardit/docker-gitea-act-runner sinon pb de timeout réseau ce qui fait échoué les actions<br>
-nécessite securityContext: privileged: true<br>
-comme ici le CA et les nom de domaine ne sont pas resolvable sans configuration on tout nouveau monde de douleur s'ouvre à nous pour que les conteneurs dans le pod puisse se connecter :</p>
-	-> besoin que le reseau docker soit sur host sinon pas de résolution dns possible GITEA_RUNNER_JOB_CONTAINER_NETWORK
-	-> besoin de bind mount le pem venant du volume mount du pod pour fournir le certificat
-
-=> vérifier que le runner apparait bien dans l'interface web
-
+(besoin du gitea runner, voir le README du dossier apps)  
 rennovate :
 
 suivre :
@@ -208,7 +208,14 @@ exemple, ocis invoque keycloak pour l'authentification :</p>
 debug les reconciliation :  
 flux get ks
 
+lancer une réconciliation :  
 flux reconcile kustomization flux-system --with-source
 
-=> pb de node unschedulable  
+pb de node unschedulable :  
 kubectl patch nodes searxng.lan --patch '{"spec":{"unschedulable": false}}'
+
+Voir les logs d'un pod :  
+kubectl logs pod/pod-name
+
+Prend le contrôle d'un pod :  
+kubectl exec -it pod/gitea-runner-6f4bf8bb9-2bbnf -- /bin/bash (ou autre sh)

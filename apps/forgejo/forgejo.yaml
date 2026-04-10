@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forgejo
+  namespace: default
+  labels:
+    app: forgejo
+spec:
+  selector:
+    matchLabels:
+      app: forgejo
+  template:
+    metadata:
+      labels:
+        app: forgejo
+    spec:
+      hostAliases:
+        - ip: "192.168.1.200"
+          hostnames:
+            - "keycloak.lan"
+            - "forgejo.lan"
+            - "gitea.lan"
+      containers:
+        - name: forgejo
+          image: codeberg.org/forgejo/forgejo:14.0.4
+          env:
+            - name: FORGEJO__migrations__ALLOW_LOCALNETWORKS
+              value: "true"
+            - name: FORGEJO__migrations__SKIP_TLS_VERIFY
+              value: "true"
+          ports:
+            - containerPort: 3000
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: lan-pem
+              mountPath: /etc/ssl/certs/lan.pem
+              subPath: lan.pem
+              readOnly: true
+      volumes:
+        - name: data
+          hostPath:
+            path: /mnt/raid/nas/forgejo/data
+        - name: lan-pem
+          secret:
+            secretName: lan-pem
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: forgejo
+  namespace: default
+  labels:
+    service: forgejo
+spec:
+  selector:
+    app: forgejo
+  ports:
+    - port: 3000
+      targetPort: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: forgejo
+  namespace: default
+  annotations:
+    cert-manager.io/issuer: ca-issuer
+spec:
+  rules: 
+    - host: forgejo.lan
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: forgejo
+                port:
+                  number: 3000
+  tls:
+    - hosts:
+      - forgejo.lan
+      secretName: forgejo-cert

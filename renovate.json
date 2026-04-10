@@ -3,6 +3,9 @@
     "config:recommended", 
     ":disableDependencyDashboard"
   ],
+  "helmv3": {
+    "ignorePaths": ["**/flux-system/**", "**flux-system/**"]
+  },
   "prHourlyLimit": 99,
   "prConcurrentLimit": 99,
   "kubernetes": {

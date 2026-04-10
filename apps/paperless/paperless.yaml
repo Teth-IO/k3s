@@ -1,0 +1,106 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paperless
+  namespace: default
+  labels:
+    app: paperless
+spec:
+  selector:
+    matchLabels:
+      app: paperless
+  template:
+    metadata:
+      labels:
+        app: paperless
+    spec:
+      hostAliases:
+        - ip: "192.168.1.200"
+          hostnames:
+            - "keycloak.lan"
+      containers:
+        - name: paperless
+          image: ghcr.io/paperless-ngx/paperless-ngx:2.20.13
+          env:
+            - name: PAPERLESS_REDIS
+              value: "redis://redis:6379"
+            - name: PAPERLESS_PORT
+              value: "8000"
+            - name: PAPERLESS_URL
+              value: "https://paperless.lan"
+            - name: REQUESTS_CA_BUNDLE
+              value: "/usr/src/paperless/lan.pem"
+            - name: PAPERLESS_OCR_USER_ARGS
+              value: |
+                {"invalidate_digital_signatures": true}
+            - name: PAPERLESS_SOCIALACCOUNT_PROVIDERS
+              value: |
+                {"openid_connect": {"APPS": [{"provider_id": "keycloak","name": "Keycloak","client_id": "paperless", "settings": {"server_url": "https://keycloak.lan/realms/lan"}}]}}
+            - name: PAPERLESS_APPS
+              value: "allauth.socialaccount.providers.openid_connect"
+          volumeMounts:
+            - name: data
+              mountPath: /usr/src/paperless/data
+            - name: media
+              mountPath: /usr/src/paperless/media
+            - name: export
+              mountPath: /usr/src/paperless/export
+            - name: consume
+              mountPath: /usr/src/paperless/consume
+            - name: ca-bundle
+              mountPath: /usr/src/paperless/lan.pem
+              subPath: lan.pem
+      volumes:
+        - name: data
+          hostPath:
+            path: /mnt/raid/nas/paperless/data
+        - name: media
+          hostPath:
+            path: /mnt/raid/nas/paperless/media
+        - name: export
+          hostPath:
+            path: /mnt/raid/nas/paperless/export
+        - name: consume
+          hostPath:
+            path: /mnt/raid/nas/paperless/consume
+        - name: ca-bundle
+          hostPath:
+            path: /mnt/raid/nas/ssl
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: default
+  name: paperless
+  labels:
+    service: paperless
+spec:
+  selector:
+    app: paperless
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: paperless
+  namespace: default
+  annotations:
+    cert-manager.io/issuer: ca-issuer
+spec:
+  rules: 
+    - host: paperless.lan
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: paperless
+                port:
+                  number: 8000
+  tls:
+    - hosts:
+      - paperless.lan
+      secretName: paperless-cert

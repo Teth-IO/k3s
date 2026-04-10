@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: technitium
+  namespace: default
+  labels:
+    app: technitium
+spec:
+  selector:
+    matchLabels:
+      app: technitium
+  template:
+    metadata:
+      labels:
+        app: technitium
+    spec:
+      containers:
+        - name: technitium
+          image: docker.io/technitium/dns-server:14.3.0
+          ports:
+            - containerPort: 5380
+            - containerPort: 53
+          env:
+            - name: DNS_SERVER_DOMAIN
+              value: "technitium.lan"
+          volumeMounts:
+            - name: config
+              mountPath: /etc/dns
+      volumes:
+        - name: config
+          hostPath:
+            path: /mnt/raid/nas/dns/config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: technitium
+  namespace: default
+  labels:
+    service: technitium
+  annotations:
+    tailscale.com/expose: true
+spec:
+  selector:
+    app: technitium
+  ports:
+    - name: web
+      protocol: TCP
+      port: 5380
+      targetPort: 5380
+    - name: dns-udp
+      protocol: UDP
+      port: 53
+      argetPort: 53
+    - name: dns-tcp
+      protocol: TCP
+      port: 53
+      argetPort: 53
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: technitium
+  namespace: default
+  annotations:
+    cert-manager.io/issuer: ca-issuer
+spec:
+  rules: 
+    - host: technitium.lan
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: technitium
+                port:
+                  number: 5380
+  tls:
+    - hosts:
+      - technitium.lan
+      secretName: technitium-cert

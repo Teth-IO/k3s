@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grist
+  namespace: default
+  labels:
+    app: grist
+spec:
+  selector:
+    matchLabels:
+      app: grist
+  template:
+    metadata:
+      labels:
+        app: grist
+    spec:
+      hostAliases:
+        - ip: "192.168.1.200"
+          hostnames:
+            - "keycloak.lan"
+            - "grist.lan"
+      containers:
+        - name: grist
+          image: docker.io/gristlabs/grist:1.7.12
+          env:
+            - name: APP_HOME_URL 
+              value: "https://grist.lan/"
+            - name: GRIST_SANDBOX_FLAVOR
+              value: "gvisor"
+            - name: NODE_EXTRA_CA_CERTS
+              value: "/etc/ssl/certs/lan.pem"
+            - name: GRIST_OIDC_IDP_ISSUER
+              value: "https://keycloak.lan/realms/lan"
+            - name: GRIST_OIDC_IDP_CLIENT_ID
+              value: "grist"
+            - name: GRIST_OIDC_IDP_CLIENT_SECRET
+              value: "Rh4w1ZHlJ0MaDP5awPMUnfbdwlPeFWyU"
+          ports:
+            - containerPort: 8484
+          volumeMounts:
+            - name: data
+              mountPath: /persist
+            - name: lan-pem
+              mountPath: /etc/ssl/certs/lan.pem
+              subPath: lan.pem
+              readOnly: true
+      volumes:
+        - name: data
+          hostPath:
+            path: /mnt/raid/nas/grist/data
+        - name: lan-pem
+          secret:
+            secretName: lan-pem
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grist
+  namespace: default
+  labels:
+    service: grist
+spec:
+  selector:
+    app: grist
+  ports:
+    - port: 8484
+      targetPort: 8484
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grist
+  namespace: default
+  annotations:
+    cert-manager.io/issuer: ca-issuer
+spec:
+  rules: 
+    - host: grist.lan
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: grist
+                port:
+                  number: 8484
+  tls:
+    - hosts:
+      - grist.lan
+      secretName: grist-cert
