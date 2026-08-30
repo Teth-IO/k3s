@@ -106,14 +106,9 @@ Solution d'archivage de documents
 créer le compte admin :  
 python3 manage.py createsuperuser
 
-
 # jellyfin
 
 serveur multimédia (client Android Findroid)
-
-# ntfy
-
-pub-sub notification service (notamment pour les alertes du daemon du ZFS)
 
 # technitium
 
@@ -130,3 +125,14 @@ pour les enregistremment DNS dans technitium on créer d'abord une zone primaire
 # grist
 
 tableur pour la compta
+
+# alternative youtube
+
+youtube est devenu une poubelle au fil des annees (bel exemple d'enshittification) sans laisser la possibilitee aux utilisateurs d'ajuster leur experience :
+  - perte du dislike count, ce qui empeche de savoir si on a atterie sur une video de mauvaise qualite
+  - auto stop de la lecture passe un temps
+  - short qui pollue les recherche et feed
+  - feed qui n'est plus chronologique mais par popularite
+  - traduction des titres et de l'audio par IA
+on peut se prendre la tete et resoudre une partie des ces probleme avec ublock et une extension pour la traduction ou self-host une frontend altenative  
+Il y a quelques solutions hebergeable, ici piped

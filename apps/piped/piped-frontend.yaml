@@ -1,44 +1,38 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: ntfy
+  name: piped-frontend
   namespace: default
   labels:
-    app: ntfy
+    app: piped-frontend
 spec:
   selector:
     matchLabels:
-      app: ntfy
+      app: piped-frontend
   template:
     metadata:
       labels:
-        app: ntfy
+        app: piped-frontend
     spec:
       containers:
-        - name: ntfy
-          image: docker.io/binwiederhier/ntfy:v2.21.0
-          args: ["serve"]
+        - name: piped-frontend
+          image: docker.io/1337kavin/piped-frontend:latest@sha256:083d2a46cc1dfc3219916d254f7413dc1be23d9afa299346a167760eaa9a070a
           ports:
             - containerPort: 80
-          volumeMounts:
-            - name: config
-              mountPath: /etc/ntfy
-              readOnly: true
-      volumes:
-        - name: config
-          hostPath:
-            path: /mnt/raid/nas/ntfy/config
+          env:
+            - name: BACKEND_HOSTNAME
+              value: "piped.lan"
 ---
 apiVersion: v1
 kind: Service
 metadata:
-  name: ntfy
+  name: piped-frontend
   namespace: default
   labels:
-    service: ntfy
+    service: piped-frontend
 spec:
   selector:
-    app: ntfy
+    app: piped-frontend
   ports:
     - port: 80
       targetPort: 80
@@ -46,23 +40,23 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: ntfy
+  name: piped
   namespace: default
   annotations:
     cert-manager.io/issuer: ca-issuer
 spec:
   rules: 
-    - host: ntfy.lan
+    - host: piped.lan
       http:
         paths:
           - pathType: Prefix
             path: /
             backend:
               service:
-                name: ntfy
+                name: piped-frontend
                 port:
                   number: 80
   tls:
     - hosts:
-      - ntfy.lan
-      secretName: ntfy-cert
+      - piped.lan
+      secretName: piped-cert

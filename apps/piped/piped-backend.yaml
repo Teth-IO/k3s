@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: piped-backend
+  namespace: default
+  labels:
+    app: piped-backend
+spec:
+  selector:
+    matchLabels:
+      app: piped-backend
+  template:
+    metadata:
+      labels:
+        app: piped-backend
+    spec:
+      containers:
+        - name: piped-backend
+          image: docker.io/nieveve/piped-backend:latest@sha256:afe193e016316c7965b15c0fdbe6e0ee542264ae3f8b5aeaa593f2f76e19a27a
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: config
+              mountPath: /app/config.properties
+      volumes:
+        - name: config
+          hostPath:
+            path: /mnt/raid/nas/piped/config.properties
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: piped-backend
+  namespace: default
+  labels:
+    service: piped-backend
+spec:
+  selector:
+    app: piped-backend
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: piped-backend
+  namespace: default
+  annotations:
+    cert-manager.io/issuer: ca-issuer
+spec:
+  rules: 
+    - host: piped-backend.lan
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: piped-backend
+                port:
+                  number: 8080
+  tls:
+    - hosts:
+      - piped-backend.lan
+      secretName: piped-backend-cert
+

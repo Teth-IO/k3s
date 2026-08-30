@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: piped-pg
+  namespace: default
+  labels:
+    app: piped-pg
+spec:
+  selector:
+    matchLabels:
+      app: piped-pg
+  template:
+    metadata:
+      labels:
+        app: piped-pg
+    spec:
+      containers:
+        - name: piped-pg
+          image: docker.io/pgautoupgrade/pgautoupgrade:18.4-alpine
+          env:
+            - name: POSTGRES_DB
+              value: "piped"
+            - name: POSTGRES_USER
+              value: "admin"
+            - name: PGDATA
+              value: "/var/lib/postgresql/18/docker"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pg-secrets
+                  key: password
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/18/docker
+      volumes:
+        - name: pgdata
+          hostPath:
+            path: /mnt/raid/nas/pg/piped
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: default
+  name: piped-pg
+  labels:
+    service: piped-pg
+spec:
+  selector:
+    app: piped-pg
+  ports:
+    - port: 5432
+      targetPort: 5432

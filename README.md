@@ -22,7 +22,9 @@ créer la key :
 `openssl genrsa -out lan.key 4096`  
 creér le root certificate (le common name indique le domaine sous lequel on signe, ici lan)   
 le root certificate (lan.pem) est à installer sur toutes les machines qui ont besoin d'accéder aux services lan  
-`openssl req -x509 -new -nodes -key lan.key -sha256 -days 3650 -out lan.pem -subj "/CN=lan"`
+Dans le respect de la RFC 5280 (notamment vérifier par python 3.13) les certificats d'autorité de certifications doivent avoir leur key usage de définit au minimum sur keyCertSign (Signing certificates) et cRLSign (Signing blacklists)  
+
+`openssl req -x509 -new -nodes -key lan.key -sha256 -days 3650 -out lan.pem -subj "/CN=lan" -addext "keyUsage = cRLSign, keyCertSign"`
 
 Pour chaque app création d'un certif signé par lan.  
 Exemple pour gitea :
@@ -113,6 +115,9 @@ le boostrap vas échoué au moment des reconciliation mais il sera bien ajouté 
 
 ## SOPS
 
+https://kubernetes.io/docs/concepts/configuration/secret
+la valeur doit toujours être encodé en base64
+
 pour la gestion des secrets, permet le chiffrements de fichier et leur déchiffrements ici avec age
 
 création de la pair de clef :  
@@ -151,19 +156,15 @@ spec:
       name: sops-age
 ```
 
-pour le chiffrement il suffit de faire : `sops encrypt -i *.yaml`  
+pour le chiffrement il suffit de faire : `sops encrypt -i nom-du-fichier.yaml`  
 chiffre in-place (remplace le fichier visé par sa version chiffré)  
 la clef publique pour le chiffrement est récupéré du fichier de config (le fichier doit être dans le chemin d'où la commande est lancé)
 
 ## cert-manager
 
-notre root CA est déclaré dans un secret et est utilisé en tant qu'issuer  
-génère automatiquement un certificat avec l'ingress du service que l'on expose
-
-## Headlamp
-
-Créer le compte de service :  
-https://headlamp.dev/docs/latest/installation/#create-a-service-account-token
+notre root CA est déclaré dans un secret (ca-key-pair.yaml), clef privé et publique en base64, respecter le formattage : https://kubernetes.io/docs/concepts/configuration/secret/#tls-secrets  
+on le chiffre ensuite par SOPS et on le déclare ensuite en tant qu'issuer dans un autre secret (ca-issuer.yaml)  
+On peut ensuite configurer les ingress pour générer automatiquement un certificat pour le service que l'on expose  
 
 ## renovate
 
@@ -219,3 +220,13 @@ kubectl logs pod/pod-name
 
 Prend le contrôle d'un pod :  
 kubectl exec -it pod/gitea-runner-6f4bf8bb9-2bbnf -- /bin/bash (ou autre sh)
+
+suppression d'un namespace :  
+kubernetes est a chier a ce sujet, les namespace reste bloque en terminating  
+seule solution est de modifier manuellememnt la config pour y retirer les finalizers  
+yaml ou json possible pour cela (json ne marchais pas d'experience)  
+https://phoenixnap.com/kb/kubernetes-delete-namespace  
+
+curl -k -H "Content-Type: application/json" -X PUT --data-binary @tmp.json http://127.0.0.1:8001/api/v1/namespaces/[your-namespace]/finalize  
+ou  
+curl -k -H "Content-Type: application/yaml" -X PUT --data-binary @tmp.yaml http://127.0.0.1:8001/api/v1/namespaces/[your-namespace]/finalize  

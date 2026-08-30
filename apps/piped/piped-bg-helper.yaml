@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: piped-bg-helper
+  namespace: default
+  labels:
+    app: piped-bg-helper
+spec:
+  selector:
+    matchLabels:
+      app: piped-bg-helper
+  template:
+    metadata:
+      labels:
+        app: piped-bg-helper
+    spec:
+      containers:
+        - name: piped-bg-helper
+          image: docker.io/1337kavin/bg-helper-server:latest@sha256:38e685eb161ddd75f351f8343dca56aa189c293c86fbb934d87876e86b3d2632
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: piped-bg-helper
+  namespace: default
+  labels:
+    service: piped-bg-helper
+spec:
+  selector:
+    app: piped-bg-helper
+  ports:
+    - port: 3000

@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: piped-proxy
+  namespace: default
+  labels:
+    app: piped-proxy
+spec:
+  selector:
+    matchLabels:
+      app: piped-proxy
+  template:
+    metadata:
+      labels:
+        app: piped-proxy
+    spec:
+      containers:
+        - name: piped-proxy
+          image: docker.io/1337kavin/piped-proxy:latest@sha256:2e86d6493fee8def6d6e16df737074023b6344b99de9cfeb48c2dd5bd15987ed
+          ports:
+            - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: piped-proxy
+  namespace: default
+  labels:
+    service: piped-proxy
+spec:
+  selector:
+    app: piped-proxy
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: piped-proxy
+  namespace: default
+  annotations:
+    cert-manager.io/issuer: ca-issuer
+spec:
+  rules: 
+    - host: piped-proxy.lan
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: piped-proxy
+                port:
+                  number: 8080
+  tls:
+    - hosts:
+      - piped-proxy.lan
+      secretName: piped-proxy-cert
