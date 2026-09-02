@@ -3,9 +3,6 @@
     "config:recommended", 
     ":disableDependencyDashboard"
   ],
-  "helmv3": {
-    "ignorePaths": ["**/flux-system/**", "**flux-system/**"]
-  },
   "prHourlyLimit": 99,
   "prConcurrentLimit": 99,
   "kubernetes": {
@@ -14,6 +11,11 @@
     ]
   },
   "helm-values": {
+    "managerFilePatterns": [
+      "/.+\\.ya?ml$/"
+    ]
+  },
+  "flux": {
     "managerFilePatterns": [
       "/.+\\.ya?ml$/"
     ]

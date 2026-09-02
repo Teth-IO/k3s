@@ -38,8 +38,6 @@ metadata:
   namespace: default
   labels:
     service: technitium
-  annotations:
-    tailscale.com/expose: true
 spec:
   selector:
     app: technitium
@@ -48,19 +46,15 @@ spec:
       protocol: TCP
       port: 5380
       targetPort: 5380
-    - name: dns-udp
+    - name: dns
       protocol: UDP
       port: 53
-      argetPort: 53
-    - name: dns-tcp
-      protocol: TCP
-      port: 53
-      argetPort: 53
+      targetPort: 53
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: technitium
+  name: technitium-http
   namespace: default
   annotations:
     cert-manager.io/issuer: ca-issuer
@@ -80,3 +74,14 @@ spec:
     - hosts:
       - technitium.lan
       secretName: technitium-cert
+ ---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteUDP
+metadata:
+  name: technitium-dns
+  namespace: default
+spec:
+  routes:
+  - services:
+    - name: technitium
+      port: 53

@@ -14,7 +14,7 @@ MAJ auto des déploiement par renovate</p>
 par défaut kubernetes marche avec des volumes<br>
 ici par simplicité on preferera des volumes en localPath qui pointe vers le raid<br>
 les helm vont créer des pvc qui avec local-path-provisioner de k3s irront par défaut sous /var/lib/rancher/k3s/storage<br>
-on peut modifier le chemin dans la ConfigMap local-path-config</p>
+on peut modifier le chemin dans la ConfigMap local-path-config (voir dossier config)</p>
 
 ## Certificat Authority
 
@@ -112,8 +112,9 @@ puis :
 ```
 
 le boostrap vas échoué au moment des reconciliation mais il sera bien ajouté en tant que source
+la configmap est present dans le depots (dossier config)
 
-## SOPS
+## secrets - SOPS
 
 https://kubernetes.io/docs/concepts/configuration/secret
 la valeur doit toujours être encodé en base64
@@ -193,9 +194,9 @@ renovate ne lit pas les manifest déclarant plusieurs éléments (séparé par t
 
 ## DNS
 
-<p>comme vue avec fluxcd le server n'a pas connaissance des déploiements en dehors du fichier hostname<br>
+<p>comme vue avec fluxcd, k3s par CoreDNS n'a pas connaissance des pods en dehors des fichier hostname<br>
 les déploiements peuvent dialoguer entre eux (backend) au niveau du service (ex : "redis://redis:6379" renvoi vers le déploiement redis)<br>
-si un déploiement à besoin d'en invoqué un autre mais depuis l'utilisateur (frontend) alors au il faut ajouter sont entré en hostname dans le déploiement<br>
+si un pod à besoin d'en invoquer un autre mais depuis l'utilisateur (frontend) alors au il faut ajouter sont entré en hostname dans le déploiement<br>
 exemple, ocis invoque keycloak pour l'authentification :</p>
     spec:
       hostAliases:
@@ -203,6 +204,12 @@ exemple, ocis invoque keycloak pour l'authentification :</p>
         hostnames:
           - "owncloud.lan"
           - "keycloak.lan"
+
+## serveur DNS
+
+il faut ajouter un entrypoints a traefik avec une HelmChartConfig pour accepter les flux UDP (voir dossier config)  
+on expose ensuite le pod a l'aide du CRD traefik IngressRouteUDP  
+aussi possible avec l'UDProute de la Gateway API mais n'est pas supporte par traefik
 
 ## commandes utiles
 
