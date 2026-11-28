@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: holm
+  namespace: default
+  labels:
+    app: holm
+spec:
+  selector:
+    matchLabels:
+      app: holm
+  template:
+    metadata:
+      labels:
+        app: holm
+    spec:
+      hostAliases:
+        - ip: "192.168.1.201"
+          hostnames:
+            - "holm.lan"
+            - "keycloak.lan"
+            - "paperless.lan"
+            - "jellyfin.lan"
+            - "navidrome.lan"
+            - "owncloud.lan"
+      containers:
+        - name: holm
+          image: ghcr.io/man15h/holm:0.12.0
+          env:
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/ssl/certs/lan.pem
+          ports:
+            - containerPort: 3000
+          volumeMounts:
+            - name: config
+              mountPath: /app/config.yml
+              readOnly: true
+            - name: data
+              mountPath: /app/data
+            - name: lan-pem
+              mountPath: /etc/ssl/certs/lan.pem
+              subPath: lan.pem
+              readOnly: true
+      volumes:
+        - name: config
+          hostPath:
+            path: /mnt/data/dashboard/config.yml
+        - name: data
+          hostPath:
+            path: /mnt/data/dashboard/data
+        - name: lan-pem
+          secret:
+            secretName: lan-pem
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: holm
+  namespace: default
+  labels:
+    service: holm
+spec:
+  selector:
+    app: holm
+  ports:
+    - port: 3000
+      targetPort: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: holm
+  namespace: default
+  annotations:
+    cert-manager.io/issuer: ca-issuer
+spec:
+  rules: 
+    - host: holm.lan
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: holm
+                port:
+                  number: 3000
+  tls:
+    - hosts:
+      - holm.lan
+      secretName: holm-cert

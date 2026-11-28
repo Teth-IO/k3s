@@ -15,13 +15,13 @@ spec:
         app: calibre
     spec:
       hostAliases:
-        - ip: "192.168.1.200"
+        - ip: "192.168.1.201"
           hostnames:
             - "keycloak.lan"
             - "calibre.lan"
       containers:
         - name: calibre
-          image: docker.io/crocodilestick/calibre-web-automated:v4.0.6
+          image: docker.io/crocodilestick/calibre-web-automated:v4.0.8
           ports:
             - containerPort: 8083
           volumeMounts:
@@ -38,13 +38,13 @@ spec:
       volumes:
         - name: config
           hostPath:
-            path: /mnt/raid/nas/calibre/config
+            path: /mnt/data/calibre/config
         - name: ingest
           hostPath:
-            path: /mnt/raid/nas/calibre/ingest
+            path: /mnt/data/calibre/ingest
         - name: librairie
           hostPath:
-            path: /mnt/raid/nas/calibre/librairie
+            path: /mnt/data/calibre/librairie
         - name: lan-pem
           secret:
             secretName: lan-pem

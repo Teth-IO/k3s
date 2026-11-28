@@ -15,12 +15,12 @@ spec:
         app: runner
     spec:
       hostAliases:
-        - ip: "192.168.1.200"
+        - ip: "192.168.1.201"
           hostnames:
             - "gitea.lan"
       containers:
         - name: runner
-          image: docker.io/vegardit/gitea-act-runner:0.3.1
+          image: docker.io/vegardit/gitea-act-runner:6.0.1
           env:
             - name: GITEA_INSTANCE_URL
               value: "https://gitea.lan"

@@ -1,35 +1,38 @@
 {
-  "extends": [
-    "config:recommended", 
-    ":disableDependencyDashboard"
-  ],
-  "prHourlyLimit": 99,
-  "prConcurrentLimit": 99,
-  "kubernetes": {
-    "managerFilePatterns": [
-      "/.+\\.ya?ml$/"
+    "extends": [
+        "config:recommended", 
+        ":disableDependencyDashboard"
+    ],
+    "prHourlyLimit": 99,
+    "prConcurrentLimit": 99,
+    "kubernetes": {
+        "automerge": true,
+        "managerFilePatterns": [
+            "/.+\\.ya?ml$/"
+        ]   
+    },
+    "helm-values": {
+        "automerge": true,
+        "managerFilePatterns": [
+            "/.+\\.ya?ml$/"
+        ]
+    },
+    "flux": {
+        "automerge": true,
+        "managerFilePatterns": [
+            "/.+\\.ya?ml$/"
+        ]
+    },
+    "packageRules": [
+        {
+            "matchUpdateTypes": [
+                "major",
+                "minor",
+                "patch",
+                "pin",
+                "digest"
+            ],
+            "automerge": true
+        }
     ]
-  },
-  "helm-values": {
-    "managerFilePatterns": [
-      "/.+\\.ya?ml$/"
-    ]
-  },
-  "flux": {
-    "managerFilePatterns": [
-      "/.+\\.ya?ml$/"
-    ]
-  },
-  "packageRules": [
-    {
-      "matchUpdateTypes": [
-        "major",
-        "minor",
-        "patch",
-        "pin",
-        "digest"
-      ],
-      "automerge": true
-    }
-  ]
 }

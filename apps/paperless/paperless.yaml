@@ -15,12 +15,12 @@ spec:
         app: paperless
     spec:
       hostAliases:
-        - ip: "192.168.1.200"
+        - ip: "192.168.1.201"
           hostnames:
             - "keycloak.lan"
       containers:
         - name: paperless
-          image: ghcr.io/paperless-ngx/paperless-ngx:2.20.13
+          image: ghcr.io/paperless-ngx/paperless-ngx:3.5.1
           env:
             - name: PAPERLESS_REDIS
               value: "redis://redis:6379"
@@ -38,6 +38,11 @@ spec:
                 {"openid_connect": {"APPS": [{"provider_id": "keycloak","name": "Keycloak","client_id": "paperless", "settings": {"server_url": "https://keycloak.lan/realms/lan"}}]}}
             - name: PAPERLESS_APPS
               value: "allauth.socialaccount.providers.openid_connect"
+            - name: PAPERLESS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: paperless-secret
+                  key: key
           volumeMounts:
             - name: data
               mountPath: /usr/src/paperless/data
@@ -53,19 +58,19 @@ spec:
       volumes:
         - name: data
           hostPath:
-            path: /mnt/raid/nas/paperless/data
+            path: /mnt/data/paperless/data
         - name: media
           hostPath:
-            path: /mnt/raid/nas/paperless/media
+            path: /mnt/data/paperless/media
         - name: export
           hostPath:
-            path: /mnt/raid/nas/paperless/export
+            path: /mnt/data/paperless/export
         - name: consume
           hostPath:
-            path: /mnt/raid/nas/paperless/consume
+            path: /mnt/data/paperless/consume
         - name: ca-bundle
           hostPath:
-            path: /mnt/raid/nas/ssl
+            path: /mnt/data/ssl
 ---
 apiVersion: v1
 kind: Service

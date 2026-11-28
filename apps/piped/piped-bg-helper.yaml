@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: piped-bg-helper
-          image: docker.io/1337kavin/bg-helper-server:latest@sha256:38e685eb161ddd75f351f8343dca56aa189c293c86fbb934d87876e86b3d2632
+          image: docker.io/1337kavin/bg-helper-server:latest@sha256:908ba268adb5d13a364cff9d45249d1d2923a95200cad919798ab700141156b9
 ---
 apiVersion: v1
 kind: Service

@@ -12,7 +12,7 @@ Concernant le runner sous kubernetes il y a l'approche Docker out of Docker et l
 En dind le conteneur à docker en lui même et à besoin d'un securityContext privileged pour accéder à certaines options du kernel.  
 En docker out of docker il faut que l'hôte ai docker d'installer et ensuite exposer son socker au conteneur. Ici les conteneur créer par action gitea seront porté par l'hôte et non pas par le runner comme dans le dind.  
 
-Il y a aussi l'approche native qui conciste a directement faire porter les actions par kubernetes lui même plutôt que par docker (n'existe pas pour gitea).  
+Il y a aussi l'approche native qui consiste a directement faire porter les actions par kubernetes lui même plutôt que par docker (n'existe pas pour gitea).  
 Ici on est en docker out of docker comme l'installation dind ne marche plus (dockerd se plein du manque de privilège alors que le conteneur était bien privileged...).  
 
 2 choses sur sont paramétrage :  
@@ -136,3 +136,8 @@ youtube est devenu une poubelle au fil des annees (bel exemple d'enshittificatio
   - traduction des titres et de l'audio par IA
 on peut se prendre la tete et resoudre une partie des ces probleme avec ublock et une extension pour la traduction ou self-host une frontend altenative  
 Il y a quelques solutions hebergeable, ici piped
+
+# note sur les permissions
+par defaut k3s vas ajuster les permissions necessaire du dossier de destination mais pas forcement en cas de migration  
+tout les container fonctionne avec le user 1000 sauf pg qui est en 70  
+chown -R 1000:1000 *; chown -R 70:70 pg

@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: piped-backend
-          image: docker.io/nieveve/piped-backend:latest@sha256:afe193e016316c7965b15c0fdbe6e0ee542264ae3f8b5aeaa593f2f76e19a27a
+          image: ghcr.io/spendable1569/piped-backend:latest@sha256:0eabc67fbb79e3c3bc8580da9c9cb6e2fa93bd546e4b265b988817556533b81c
           ports:
             - containerPort: 8080
           volumeMounts:
@@ -25,7 +25,7 @@ spec:
       volumes:
         - name: config
           hostPath:
-            path: /mnt/raid/nas/piped/config.properties
+            path: /mnt/data/piped/config.properties
 ---
 apiVersion: v1
 kind: Service

@@ -7,7 +7,7 @@ data:
   gitea.server: |
     gitea.lan {
       hosts {
-          192.168.1.200 gitea.lan
+          192.168.1.201 gitea.lan
           fallthrough
       }
     }

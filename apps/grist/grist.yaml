@@ -15,13 +15,13 @@ spec:
         app: grist
     spec:
       hostAliases:
-        - ip: "192.168.1.200"
+        - ip: "192.168.1.201"
           hostnames:
             - "keycloak.lan"
             - "grist.lan"
       containers:
         - name: grist
-          image: docker.io/gristlabs/grist:1.7.12
+          image: docker.io/gristlabs/grist:1.7.22
           env:
             - name: APP_HOME_URL 
               value: "https://grist.lan/"
@@ -47,7 +47,7 @@ spec:
       volumes:
         - name: data
           hostPath:
-            path: /mnt/raid/nas/grist/data
+            path: /mnt/data/grist/data
         - name: lan-pem
           secret:
             secretName: lan-pem

@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: jellyfin
-          image: docker.io/jellyfin/jellyfin:10.11.8
+          image: docker.io/jellyfin/jellyfin:12.4
           ports:
             - containerPort: 8096
           volumeMounts:
@@ -27,10 +27,10 @@ spec:
       volumes:
         - name: config
           hostPath:
-            path: /mnt/raid/nas/jellyfin/conf
+            path: /mnt/data/jellyfin/conf
         - name: data
           hostPath:
-            path: /mnt/raid/nas/jellyfin/data
+            path: /mnt/data/jellyfin/data
 ---
 apiVersion: v1
 kind: Service

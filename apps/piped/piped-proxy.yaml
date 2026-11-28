@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: piped-proxy
-          image: docker.io/1337kavin/piped-proxy:latest@sha256:2e86d6493fee8def6d6e16df737074023b6344b99de9cfeb48c2dd5bd15987ed
+          image: docker.io/1337kavin/piped-proxy:latest@sha256:a9496366e7f2f4e99d6608fa8e442f2e72628bc7bbeae09273d41caaf562a915
           ports:
             - containerPort: 8080
 ---

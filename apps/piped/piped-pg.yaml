@@ -16,14 +16,12 @@ spec:
     spec:
       containers:
         - name: piped-pg
-          image: docker.io/pgautoupgrade/pgautoupgrade:18.4-alpine
+          image: docker.io/pgautoupgrade/pgautoupgrade:19.0-alpine
           env:
             - name: POSTGRES_DB
               value: "piped"
             - name: POSTGRES_USER
               value: "admin"
-            - name: PGDATA
-              value: "/var/lib/postgresql/18/docker"
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -33,11 +31,11 @@ spec:
             - containerPort: 5432
           volumeMounts:
             - name: pgdata
-              mountPath: /var/lib/postgresql/18/docker
+              mountPath: /var/lib/postgresql
       volumes:
         - name: pgdata
           hostPath:
-            path: /mnt/raid/nas/pg/piped
+            path: /mnt/data/pg/piped
 ---
 apiVersion: v1
 kind: Service

@@ -15,13 +15,13 @@ spec:
         app: owncloud
     spec:
       hostAliases:
-        - ip: "192.168.1.200"
+        - ip: "192.168.1.201"
           hostnames:
             - "owncloud.lan"
             - "keycloak.lan"
       containers:
         - name: owncloud
-          image: docker.io/owncloud/ocis-rolling:8.0.1
+          image: docker.io/owncloud/ocis-rolling:8.0.4
           ports:
             - containerPort: 9200
             - containerPort: 9233
@@ -65,10 +65,10 @@ spec:
       volumes:
         - name: config
           hostPath:
-            path: /mnt/raid/nas/ocis/ocis-config
+            path: /mnt/data/ocis/ocis-config
         - name: data
           hostPath:
-            path: /mnt/raid/nas/ocis/ocis-data
+            path: /mnt/data/ocis/ocis-data
 ---
 apiVersion: v1
 kind: Service
@@ -83,20 +83,6 @@ spec:
   ports:
     - port: 9200
       targetPort: 9200
----
-apiVersion: v1
-kind: Service
-metadata:
-  namespace: default
-  name: registry
-  labels:
-    service: registry
-spec:
-  selector:
-    app: owncloud
-  ports:
-    - port: 9233
-      targetPort: 9233
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
